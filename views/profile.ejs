@@ -1,86 +1,561 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- check the code and tell me what's the error in this code -->
-  <title>Home</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= user.name %> - Profile</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .emoji-picker { 
+      position: absolute; 
+      bottom: 100%; 
+      right: 0; 
+      margin-bottom: 10px; 
+      background: white; 
+      border-radius: 12px; 
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15); 
+      padding: 15px; 
+      max-width: 300px; 
+      max-height: 200px; 
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+    }
+    .emoji-picker.show { display: block; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+    .emoji-item { cursor: pointer; padding: 5px; text-align: center; font-size: 20px; border-radius: 5px; }
+    .emoji-item:hover { background: #f3f4f6; }
+    .media-preview { margin-top: 15px; position: relative; }
+    .media-preview img, .media-preview video { max-width: 100%; max-height: 400px; border-radius: 12px; }
+    .remove-media { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; }
+    .comments-section { border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px; }
+    .comment-item { padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .comment-item.reply { margin-left: 28px; }
+  </style>
+  <script>window.currentUser = { id: "<%= currentUser._id %>", name: "<%= currentUser.name.replace(/"/g, '&quot;') %>", username: "<%= currentUser.username.replace(/"/g, '&quot;') %>" };</script>
 </head>
-
-<body>
-  <div class="w-full min-h-screen bg-zinc-900 text-white p-10">
-
-    <!-- Logout Button -->
-    <div class="w-full flex justify-end">
-      <a class="px-3 py-2 bg-red-500 rounded-md text-sm mb-5 inline-block"
-         href="/logout">Logout</a>
+<body class="bg-gray-50">
+  <!-- Navigation Bar -->
+  <nav class="gradient-bg text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center space-x-8">
+          <a href="/" class="text-2xl font-bold">SocialHub</a>
+          <div class="hidden md:flex space-x-6">
+            <a href="/" class="hover:text-gray-200 transition"><i class="fas fa-home mr-2"></i>Home</a>
+            <a href="/explore" class="hover:text-gray-200 transition"><i class="fas fa-compass mr-2"></i>Explore</a>
+            <a href="/profile" class="hover:text-gray-200 transition border-b-2"><i class="fas fa-user mr-2"></i>Profile</a>
+          </div>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="text-sm">@<%= currentUser.username %></span>
+          <a href="/logout" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg transition">Logout</a>
+        </div>
+      </div>
     </div>
+  </nav>
 
-    <!-- Welcome Message -->
-    <h3 class="text-3xl">
-      <span class="font-light">Hello</span>, <%= user.name %>
-    </h3>
-
-    <h5 class="mb-5">You can create a post</h5>
-
-    <!-- Create Post Form -->
-    <form method="post" action="/post">
-      <textarea 
-        placeholder="What's on your mind?"
-        class="block p-3 w-1/3 resize-none bg-transparent border-2 border-zinc-800 rounded-md outline-none"
-        name="content"
-        required>
-      </textarea>
-
-      <input 
-        class="px-3 w-40 py-2 bg-blue-500 block rounded-md mt-2.5 cursor-pointer"
-        type="submit"
-        value="Create New Post">
-    </form>
-
-    <!-- Posts Section -->
-    <div class="posts mt-20">
-      <h3 class="text-zinc-400 mt-8">Your Posts</h3>
-
-      <div class="postcontainer mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-        <% if (user.posts && user.posts.length > 0) { %>
-          <% [...user.posts].reverse().forEach(function(post) { %>
-
-            <div class="post w-full p-4 rounded-md border-[1px] bg-zinc-800 border-zinc-700">
-              
-              <h4 class="text-blue-400 mb-2">@<%= user.username %></h4>
-              <p class="tracking-tight"><%= post.content %></p>
-              <small class="mt-2 inline-block"><%= post.likes.length %> likes</small>
-              <div class="btns flex gap-4 mt-1">
-                <% 
-                  let userLiked = false;
-                  let userIdString = user._id.toString();
-                  for(let i = 0; i < post.likes.length; i++) {
-                    if(post.likes[i].toString() === userIdString) {
-                      userLiked = true;
-                      break;
-                    }
-                  }
-                %>
-                <a class="text-blue-600" href="/like/<%= post._id %>">
-                  <%= userLiked ? "Unlike" : "Like" %>
-                </a>
-                <a class="text-zinc-600" href="/edit/<%= post._id %>">Edit</a>
+  <div class="max-w-4xl mx-auto px-4 py-8">
+    <!-- Profile Header -->
+    <div class="bg-white rounded-2xl shadow-md p-8 mb-6">
+      <div class="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-6">
+        <div class="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-md">
+          <% if (user.avatar) { %>
+            <img src="<%= user.avatar %>" alt="<%= user.name %>" class="w-full h-full object-cover">
+          <% } else { %>
+            <div class="w-full h-full gradient-bg flex items-center justify-center text-white font-bold text-4xl">
+              <%= user.name.charAt(0).toUpperCase() %>
             </div>
+          <% } %>
+        </div>
+        <div class="flex-1 text-center md:text-left">
+          <h1 class="text-3xl font-bold text-gray-800 mb-2"><%= user.name %></h1>
+          <p class="text-gray-500 text-lg mb-4">@<%= user.username %></p>
+          <div class="flex flex-wrap justify-center md:justify-start gap-6 text-sm">
+            <div>
+              <span class="font-semibold text-gray-800"><%= user.posts ? user.posts.length : 0 %></span>
+              <span class="text-gray-500 ml-1">Posts</span>
             </div>
-
-          <% }) %>
-        <% } else { %>
-          <p class="text-zinc-500 mt-4">No posts yet.</p>
-        <% } %>
-
+            <div>
+              <span class="font-semibold text-gray-800"><%= user.followers ? user.followers.length : 0 %></span>
+              <span class="text-gray-500 ml-1">Followers</span>
+            </div>
+            <div>
+              <span class="font-semibold text-gray-800"><%= user.following ? user.following.length : 0 %></span>
+              <span class="text-gray-500 ml-1">Following</span>
+            </div>
+          </div>
+          <form method="post" action="/profile/avatar" enctype="multipart/form-data" id="avatarForm" class="mt-4 flex flex-col items-center md:items-start gap-3">
+            <div class="flex flex-col sm:flex-row items-center md:items-start gap-3">
+              <label for="avatarInput" class="cursor-pointer bg-purple-100 text-purple-700 px-4 py-2 rounded-lg hover:bg-purple-200 transition text-sm font-medium">
+                <i class="fas fa-image mr-2"></i>Choose Profile Picture
+              </label>
+              <input id="avatarInput" type="file" name="avatar" accept="image/*" class="hidden">
+              <button type="submit" class="gradient-bg text-white px-4 py-2 rounded-lg hover:opacity-90 transition text-sm font-medium">
+                <i class="fas fa-upload mr-2"></i>Set Profile Picture
+              </button>
+            </div>
+            <p id="selectedAvatarName" class="text-sm text-gray-500">No image selected</p>
+          </form>
+          <% if (typeof avatarError !== 'undefined' && avatarError) { %>
+            <p class="mt-2 text-sm text-red-600">Failed to upload image. Please select a valid image file.</p>
+          <% } %>
+        </div>
       </div>
     </div>
 
-  </div>
-</body>
+    <!-- Create Post Card -->
+    <div class="bg-white rounded-2xl shadow-md p-6 mb-6 card-hover">
+      <h3 class="text-xl font-semibold text-gray-800 mb-4">Create New Post</h3>
+      <form method="post" action="/post" enctype="multipart/form-data" id="postForm">
+        <div class="relative">
+          <textarea 
+            id="postContent"
+            placeholder="What's on your mind?"
+            class="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:outline-none resize-none"
+            name="content"
+            rows="4"></textarea>
+          
+          <!-- Emoji Picker -->
+          <div class="emoji-picker" id="emojiPicker">
+            <div class="emoji-grid">
+              <span class="emoji-item">😀</span><span class="emoji-item">😃</span><span class="emoji-item">😄</span><span class="emoji-item">😁</span>
+              <span class="emoji-item">😅</span><span class="emoji-item">😂</span><span class="emoji-item">🤣</span><span class="emoji-item">😊</span>
+              <span class="emoji-item">😇</span><span class="emoji-item">🙂</span><span class="emoji-item">🙃</span><span class="emoji-item">😉</span>
+              <span class="emoji-item">😌</span><span class="emoji-item">😍</span><span class="emoji-item">🥰</span><span class="emoji-item">😘</span>
+              <span class="emoji-item">😗</span><span class="emoji-item">😙</span><span class="emoji-item">😚</span><span class="emoji-item">😋</span>
+              <span class="emoji-item">😛</span><span class="emoji-item">😝</span><span class="emoji-item">😜</span><span class="emoji-item">🤪</span>
+              <span class="emoji-item">🤨</span><span class="emoji-item">🧐</span><span class="emoji-item">🤓</span><span class="emoji-item">😎</span>
+              <span class="emoji-item">🤩</span><span class="emoji-item">🥳</span><span class="emoji-item">😏</span><span class="emoji-item">😒</span>
+              <span class="emoji-item">😞</span><span class="emoji-item">😔</span><span class="emoji-item">😟</span><span class="emoji-item">😕</span>
+              <span class="emoji-item">🙁</span><span class="emoji-item">😣</span><span class="emoji-item">😖</span><span class="emoji-item">😫</span>
+              <span class="emoji-item">😩</span><span class="emoji-item">🥺</span><span class="emoji-item">😢</span><span class="emoji-item">😭</span>
+              <span class="emoji-item">❤️</span><span class="emoji-item">💛</span><span class="emoji-item">💚</span><span class="emoji-item">💙</span>
+              <span class="emoji-item">💜</span><span class="emoji-item">🖤</span><span class="emoji-item">🤍</span><span class="emoji-item">🤎</span>
+              <span class="emoji-item">💔</span><span class="emoji-item">❣️</span><span class="emoji-item">💕</span><span class="emoji-item">💞</span>
+              <span class="emoji-item">💓</span><span class="emoji-item">💗</span><span class="emoji-item">💖</span><span class="emoji-item">💘</span>
+              <span class="emoji-item">👍</span><span class="emoji-item">👎</span><span class="emoji-item">👌</span><span class="emoji-item">✌️</span>
+              <span class="emoji-item">🤞</span><span class="emoji-item">🤟</span><span class="emoji-item">🤘</span><span class="emoji-item">🤙</span>
+              <span class="emoji-item">👏</span><span class="emoji-item">🙌</span><span class="emoji-item">👐</span><span class="emoji-item">🤲</span>
+              <span class="emoji-item">🤝</span><span class="emoji-item">🙏</span><span class="emoji-item">✍️</span><span class="emoji-item">💪</span>
+            </div>
+          </div>
+        </div>
 
-</html>   
+        <!-- Media Preview -->
+        <div class="media-preview" id="mediaPreview" style="display: none;">
+          <button type="button" class="remove-media" onclick="removeMedia()">×</button>
+          <img id="imagePreview" style="display: none;" alt="Preview">
+          <video id="videoPreview" style="display: none;" controls></video>
+        </div>
+
+        <div class="flex items-center justify-between mt-4">
+          <div class="flex items-center space-x-4">
+            <!-- File Upload Button -->
+            <label class="cursor-pointer">
+              <input type="file" name="media" id="mediaInput" accept="image/*,video/*" class="hidden" onchange="handleFileSelect(event)">
+              <div class="flex items-center space-x-2 text-gray-600 hover:text-purple-600 transition">
+                <i class="fas fa-image text-xl"></i>
+                <span class="text-sm font-medium">Photo/Video</span>
+              </div>
+            </label>
+            
+            <!-- Emoji Button -->
+            <button type="button" onclick="toggleEmojiPicker()" class="flex items-center space-x-2 text-gray-600 hover:text-purple-600 transition">
+              <i class="fas fa-smile text-xl"></i>
+              <span class="text-sm font-medium">Emoji</span>
+            </button>
+          </div>
+          
+          <button 
+            type="submit"
+            class="gradient-bg text-white px-6 py-2 rounded-lg hover:opacity-90 transition font-medium">
+            <i class="fas fa-paper-plane mr-2"></i>Post
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const preview = document.getElementById('mediaPreview');
+        const imagePreview = document.getElementById('imagePreview');
+        const videoPreview = document.getElementById('videoPreview');
+
+        preview.style.display = 'block';
+        imagePreview.style.display = 'none';
+        videoPreview.style.display = 'none';
+
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            imagePreview.src = e.target.result;
+            imagePreview.style.display = 'block';
+          };
+          reader.readAsDataURL(file);
+        } else if (file.type.startsWith('video/')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            videoPreview.src = e.target.result;
+            videoPreview.style.display = 'block';
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      function removeMedia() {
+        document.getElementById('mediaInput').value = '';
+        document.getElementById('mediaPreview').style.display = 'none';
+        document.getElementById('imagePreview').src = '';
+        document.getElementById('videoPreview').src = '';
+      }
+
+      function toggleEmojiPicker() {
+        const picker = document.getElementById('emojiPicker');
+        picker.classList.toggle('show');
+      }
+
+      // Add emoji to textarea
+      document.querySelectorAll('.emoji-item').forEach(item => {
+        item.addEventListener('click', function() {
+          const textarea = document.getElementById('postContent');
+          const cursorPos = textarea.selectionStart;
+          const textBefore = textarea.value.substring(0, cursorPos);
+          const textAfter = textarea.value.substring(cursorPos);
+          textarea.value = textBefore + this.textContent + textAfter;
+          textarea.focus();
+          textarea.setSelectionRange(cursorPos + this.textContent.length, cursorPos + this.textContent.length);
+          document.getElementById('emojiPicker').classList.remove('show');
+        });
+      });
+
+      // Close emoji picker when clicking outside
+      document.addEventListener('click', function(event) {
+        const picker = document.getElementById('emojiPicker');
+        const emojiBtn = event.target.closest('button[onclick="toggleEmojiPicker()"]');
+        if (!picker.contains(event.target) && !emojiBtn) {
+          picker.classList.remove('show');
+        }
+      });
+
+      // Form validation
+      document.getElementById('postForm').addEventListener('submit', function(e) {
+        const content = document.getElementById('postContent').value.trim();
+        const media = document.getElementById('mediaInput').files[0];
+        
+        if (!content && !media) {
+          e.preventDefault();
+          alert('Please add some text or media to your post!');
+          return false;
+        }
+      });
+    </script>
+
+    <!-- User's Posts -->
+    <div class="space-y-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">Your Posts</h2>
+      <% if (user.posts && user.posts.length > 0) { %>
+        <% [...user.posts].reverse().forEach(function(post) { %>
+          <div class="bg-white rounded-2xl shadow-md p-6 card-hover">
+            <div class="flex items-start space-x-4">
+              <div class="w-12 h-12 rounded-full overflow-hidden">
+                <% if (user.avatar) { %>
+                  <img src="<%= user.avatar %>" alt="<%= user.name %>" class="w-full h-full object-cover">
+                <% } else { %>
+                  <div class="w-full h-full gradient-bg flex items-center justify-center text-white font-bold text-lg">
+                    <%= user.name.charAt(0).toUpperCase() %>
+                  </div>
+                <% } %>
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center space-x-2 mb-2">
+                  <span class="font-semibold text-gray-800"><%= user.name %></span>
+                  <span class="text-gray-500 text-sm">@<%= user.username %></span>
+                  <span class="text-gray-400 text-xs">•</span>
+                  <span class="text-gray-400 text-xs">
+                    <%= new Date(post.date).toLocaleDateString() %>
+                  </span>
+                </div>
+                <p class="text-gray-700 mb-4 leading-relaxed whitespace-pre-wrap"><%= post.content %></p>
+                
+                <!-- Display Media -->
+                <% if (post.mediaType === 'image' && post.image) { %>
+                  <div class="mb-4 rounded-xl overflow-hidden">
+                    <img src="<%= post.image %>" alt="Post image" class="w-full max-h-96 object-cover">
+                  </div>
+                <% } %>
+                <% if (post.mediaType === 'video' && post.video) { %>
+                  <div class="mb-4 rounded-xl overflow-hidden">
+                    <video src="<%= post.video %>" controls class="w-full max-h-96">
+                      Your browser does not support the video tag.
+                    </video>
+                  </div>
+                <% } %>
+                
+                <div class="flex items-center space-x-6">
+                  <% 
+                    let userLiked = false;
+                    let userIdString = user._id.toString();
+                    for(let i = 0; i < post.likes.length; i++) {
+                      if(post.likes[i].toString() === userIdString) {
+                        userLiked = true;
+                        break;
+                      }
+                    }
+                  %>
+                  <a href="/like/<%= post._id %>" class="flex items-center space-x-2 text-gray-600 hover:text-red-500 transition">
+                    <i class="fas fa-heart <%= userLiked ? 'text-red-500' : '' %>"></i>
+                    <span><%= post.likes.length %></span>
+                  </a>
+                  <button type="button" class="flex items-center space-x-2 text-gray-600 hover:text-purple-600 transition comment-toggle" data-post-id="<%= post._id %>">
+                    <i class="fas fa-comment"></i>
+                    <span class="comment-count"><%= (typeof commentsByPost !== 'undefined' && commentsByPost[post._id.toString()]) ? commentsByPost[post._id.toString()].length : 0 %></span>
+                  </button>
+                  <a href="/edit/<%= post._id %>" class="text-gray-600 hover:text-blue-500 transition">
+                    <i class="fas fa-edit mr-1"></i>Edit
+                  </a>
+                  <a href="/delete/<%= post._id %>" class="text-gray-600 hover:text-red-500 transition" onclick="return confirm('Delete this post?')">
+                    <i class="fas fa-trash mr-1"></i>Delete
+                  </a>
+                </div>
+                <!-- Comments section -->
+                <div class="comments-section comment-box" id="comments-<%= post._id %>" style="display: none;">
+                  <div class="comment-list" data-post-id="<%= post._id %>">
+                    <% 
+                      var postComments = (typeof commentsByPost !== 'undefined' && commentsByPost[post._id.toString()]) ? commentsByPost[post._id.toString()] : [];
+                      var topLevel = postComments.filter(function(c){ return !c.parent; });
+                      var replyMap = {};
+                      postComments.filter(function(c){ return c.parent; }).forEach(function(r){ var pid = r.parent.toString(); if(!replyMap[pid]) replyMap[pid]=[]; replyMap[pid].push(r); });
+                    %>
+                    <% topLevel.forEach(function(c) { %>
+                      <div class="comment-item" data-comment-id="<%= c._id %>">
+                        <div class="flex items-start gap-2">
+                          <a href="/user/<%= c.user._id %>" class="text-purple-600 font-medium text-sm"><%= c.user.name %></a>
+                          <span class="text-gray-500 text-sm">@<%= c.user.username %></span>
+                        </div>
+                        <p class="text-gray-700 text-sm mt-0.5"><%= c.content %></p>
+                        <div class="flex items-center gap-4 mt-1">
+                          <button type="button" class="comment-like text-gray-500 hover:text-red-500 text-xs" data-comment-id="<%= c._id %>"><i class="far fa-heart"></i> <span class="like-num"><%= (c.likes || []).length %></span></button>
+                          <button type="button" class="comment-reply-btn text-gray-500 hover:text-purple-600 text-xs" data-comment-id="<%= c._id %>">Reply</button>
+                        </div>
+                        <div class="reply-form hidden mt-2" data-parent-id="<%= c._id %>">
+                          <input type="text" class="reply-input w-full border rounded-lg px-3 py-2 text-sm" placeholder="Write a reply...">
+                          <button type="button" class="submit-reply mt-1 text-sm text-purple-600">Post</button>
+                        </div>
+                        <% (replyMap[c._id.toString()] || []).forEach(function(r) { %>
+                          <div class="comment-item reply mt-2" data-comment-id="<%= r._id %>">
+                            <div class="flex items-start gap-2"><a href="/user/<%= r.user._id %>" class="text-purple-600 font-medium text-sm"><%= r.user.name %></a><span class="text-gray-500 text-sm">@<%= r.user.username %></span></div>
+                            <p class="text-gray-700 text-sm mt-0.5"><%= r.content %></p>
+                            <div class="flex items-center mt-1"><button type="button" class="comment-like text-gray-500 hover:text-red-500 text-xs" data-comment-id="<%= r._id %>"><i class="far fa-heart"></i> <span class="like-num"><%= (r.likes || []).length %></span></button></div>
+                          </div>
+                        <% }); %>
+                      </div>
+                    <% }); %>
+                  </div>
+                  <div class="mt-3 flex gap-2">
+                    <input type="text" class="new-comment-input flex-1 border-2 border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="Write a comment..." data-post-id="<%= post._id %>">
+                    <button type="button" class="submit-comment gradient-bg text-white px-4 py-2 rounded-lg text-sm" data-post-id="<%= post._id %>">Comment</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <div class="bg-white rounded-2xl shadow-md p-12 text-center">
+          <i class="fas fa-edit text-6xl text-gray-300 mb-4"></i>
+          <p class="text-gray-500 text-lg">You haven't posted anything yet.</p>
+          <p class="text-gray-400 text-sm mt-2">Share your first post above!</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var avatarInput = document.getElementById('avatarInput');
+      var avatarName = document.getElementById('selectedAvatarName');
+      if (avatarInput && avatarName) {
+        avatarInput.addEventListener('change', function() {
+          if (this.files && this.files[0]) avatarName.textContent = this.files[0].name;
+          else avatarName.textContent = 'No image selected';
+        });
+      }
+      var avatarForm = document.getElementById('avatarForm');
+      if (avatarForm && avatarInput) {
+        avatarForm.addEventListener('submit', function(e) {
+          if (!avatarInput.files || !avatarInput.files.length) {
+            e.preventDefault();
+            alert('Please choose a profile picture first.');
+          }
+        });
+      }
+
+      var socket = io();
+      var postIds = [<% (user.posts || []).reverse().forEach(function(p, i){ %><%= i ? ',' : '' %>"<%= p._id %>"<% }); %>];
+      socket.emit('joinPosts', postIds);
+      
+      document.querySelectorAll('.comment-toggle').forEach(function(btn){ 
+        btn.addEventListener('click', function(){ 
+          var id = this.getAttribute('data-post-id'); 
+          var box = document.getElementById('comments-'+id); 
+          box.style.display = box.style.display==='none'?'block':'none'; 
+        }); 
+      });
+      
+      document.querySelectorAll('.submit-comment').forEach(function(btn){ 
+        btn.addEventListener('click', function(){ 
+          var postId = this.getAttribute('data-post-id'); 
+          var input = document.querySelector('.new-comment-input[data-post-id="'+postId+'"]'); 
+          var content = input && input.value.trim(); 
+          if(!content) return; 
+          fetch('/api/post/'+postId+'/comment', { 
+            method:'POST', 
+            headers:{'Content-Type':'application/json'}, 
+            body: JSON.stringify({content:content}) 
+          }).then(function(r){ return r.json(); }).then(function(data){ 
+            input.value=''; 
+            // Don't manually append - let socket.io handle it to avoid duplicates
+          }).catch(function(err) { console.error('Comment error:', err); }); 
+        }); 
+      });
+      
+      // Use event delegation for reply buttons
+      document.addEventListener('click', function(e) {
+        var replyBtn = e.target.closest('.comment-reply-btn');
+        if (replyBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          var commentItem = replyBtn.closest('.comment-item');
+          var form = commentItem ? commentItem.querySelector('.reply-form') : null;
+          if (form) form.classList.toggle('hidden');
+        }
+      });
+      
+      // Use event delegation for like buttons
+      document.addEventListener('click', function(e) {
+        var likeBtn = e.target.closest('.comment-like');
+        if (likeBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          var commentId = likeBtn.getAttribute('data-comment-id');
+          var commentEl = likeBtn.closest('.comment-item[data-comment-id="' + commentId + '"]');
+          fetch('/api/comment/'+commentId+'/like').then(function(r){ return r.json(); }).then(function(data){ 
+            var span = commentEl ? commentEl.querySelector('.like-num') : null;
+            if(span) {
+              span.textContent = data.likes;
+              // Update icon if liked
+              var icon = likeBtn.querySelector('i');
+              if (icon) {
+                icon.classList.toggle('far');
+                icon.classList.toggle('fas');
+              }
+            }
+          }).catch(function(err) { console.error('Like error:', err); }); 
+        }
+      });
+      
+      // Handle submit-reply clicks using event delegation
+      document.addEventListener('click', function(e) {
+        var submitReplyBtn = e.target.closest('.submit-reply');
+        if (submitReplyBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          var form = submitReplyBtn.closest('.reply-form');
+          var parentId = form ? form.getAttribute('data-parent-id') : null;
+          var input = form ? form.querySelector('.reply-input') : null;
+          var content = input && input.value.trim();
+          if (!content || !parentId) return;
+          var postId = form.closest('.comment-box') ? form.closest('.comment-box').querySelector('.comment-list').getAttribute('data-post-id') : null;
+          if (!postId) return;
+          fetch('/api/post/'+postId+'/comment', { 
+            method:'POST', 
+            headers:{'Content-Type':'application/json'}, 
+            body: JSON.stringify({content:content, parentId:parentId}) 
+          }).then(function(r){ return r.json(); }).then(function(data){ 
+            input.value=''; 
+            form.classList.add('hidden');
+            // Socket.io will handle adding the reply
+          }).catch(function(err) { console.error('Reply error:', err); }); 
+        }
+      });
+      
+      socket.on('newComment', function(p){ 
+        // Check if comment already exists to prevent duplicates
+        var existing = document.querySelector('.comment-item[data-comment-id="' + p.comment._id + '"]');
+        if (!existing) {
+          appendComment(p.comment.post, p.comment, p.parentId); 
+        }
+      });
+      
+      socket.on('commentLiked', function(p){ 
+        var commentEl = document.querySelector('.comment-item[data-comment-id="'+p.commentId+'"]');
+        if (commentEl) {
+          var el = commentEl.querySelector('.like-num');
+          if(el) el.textContent = p.likes;
+        }
+      });
+      
+      function appendComment(postId, comment, parentId){
+        var list = document.querySelector('.comment-list[data-post-id="'+postId+'"]'); 
+        if(!list) return;
+        
+        // Check if comment already exists
+        var existing = document.querySelector('.comment-item[data-comment-id="' + comment._id + '"]');
+        if (existing) return;
+        
+        var countEl = document.querySelector('.comment-toggle[data-post-id="'+postId+'"] .comment-count'); 
+        if(countEl) countEl.textContent = parseInt(countEl.textContent||0,10)+1;
+        
+        var u = comment.user || { name: window.currentUser.name, username: window.currentUser.username, _id: window.currentUser.id };
+        var isReply = !!parentId;
+        var likesCount = (comment.likes && comment.likes.length) ? comment.likes.length : 0;
+        
+        var html = '<div class="comment-item'+(isReply?' reply mt-2':'')+'" data-comment-id="'+comment._id+'">' +
+          '<div class="flex items-start gap-2">' +
+          '<a href="/user/'+u._id+'" class="text-purple-600 font-medium text-sm">'+u.name+'</a>' +
+          '<span class="text-gray-500 text-sm">@'+u.username+'</span></div>' +
+          '<p class="text-gray-700 text-sm mt-0.5">'+(comment.content||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</p>' +
+          '<div class="flex items-center gap-4 mt-1">' +
+          '<button type="button" class="comment-like text-gray-500 hover:text-red-500 text-xs" data-comment-id="'+comment._id+'">' +
+          '<i class="far fa-heart"></i> <span class="like-num">'+likesCount+'</span></button>';
+        if(!isReply) {
+          html += '<button type="button" class="comment-reply-btn text-gray-500 hover:text-purple-600 text-xs" data-comment-id="'+comment._id+'">Reply</button></div>' +
+            '<div class="reply-form hidden mt-2" data-parent-id="'+comment._id+'">' +
+            '<input type="text" class="reply-input w-full border rounded-lg px-3 py-2 text-sm" placeholder="Write a reply...">' +
+            '<button type="button" class="submit-reply mt-1 text-sm text-purple-600">Post</button></div>';
+        } else {
+          html += '</div>';
+        }
+        html += '</div>';
+        
+        if(parentId){ 
+          var parentEl = list.querySelector('.comment-item[data-comment-id="'+parentId+'"]'); 
+          if(parentEl){ 
+            var wrap = parentEl.querySelector('.replies-wrap'); 
+            if(!wrap){ 
+              wrap = document.createElement('div'); 
+              wrap.className='replies-wrap'; 
+              parentEl.appendChild(wrap); 
+            } 
+            wrap.insertAdjacentHTML('beforeend', html); 
+          } else { 
+            list.insertAdjacentHTML('beforeend', html); 
+          } 
+        } else { 
+          list.insertAdjacentHTML('beforeend', html); 
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

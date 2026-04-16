@@ -1,23 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>title</title>
-    <script src ="https://cdn.tailwindcss.com"></script>
-  </head>
-  <body>
-    <div class ="w-full min-h-screen bg-zinc-900 text-white p-10">
-      <h3 class ="text-2xl font-bold mb-4">Create Account</h3>
-      <form action ="/register" method="post">
-        <input class =" rounded-md px-3 py-2 outline-none bg-transparent border-2 border-zinc-700 "type="text" placeholder="name" name="name">
-        <input class ="px-3 py-2 outline-none bg-transparent border-2 border-zinc-700 " type ="text" placeholder="username" name="username">
-        <input class =" rounded-md px-3 py-2 outline-none bg-transparent border-2 border-zinc-700 " type ="password" placeholder="password" name="password">
-        <input class =" rounded-md px-3 py-2 outline-none bg-transparent border-2 border-zinc-700 "type ="number" placeholder="age" name="age">
-        <input class =" rounded-md px-3 py-2 outline-none bg-transparent border-2 border-zinc-700 " type="text" placeholder="email" name="email">
-        <input class ="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded" type="submit" value="Create Account">
-        
-      </form>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - SocialHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center py-12">
+  <div class="max-w-md w-full mx-4">
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold gradient-bg bg-clip-text text-transparent mb-2">SocialHub</h1>
+      <p class="text-gray-600">Join our community and start sharing!</p>
     </div>
-  </body>
+    
+    <div class="bg-white rounded-2xl shadow-lg p-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">Create Account</h2>
+      <form action="/register" method="post" class="space-y-4">
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2">
+            <i class="fas fa-user mr-2 text-purple-500"></i>Full Name
+          </label>
+          <input 
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+            type="text" 
+            placeholder="Enter your full name" 
+            name="name"
+            required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2">
+            <i class="fas fa-at mr-2 text-purple-500"></i>Username
+          </label>
+          <input 
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+            type="text" 
+            placeholder="Choose a username" 
+            name="username"
+            required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2">
+            <i class="fas fa-envelope mr-2 text-purple-500"></i>Email
+          </label>
+          <input 
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+            type="email" 
+            placeholder="Enter your email" 
+            name="email"
+            required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2">
+            <i class="fas fa-lock mr-2 text-purple-500"></i>Password
+          </label>
+          <input 
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+            type="password" 
+            placeholder="Create a password" 
+            name="password"
+            required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-700 text-sm font-medium mb-2">
+            <i class="fas fa-birthday-cake mr-2 text-purple-500"></i>Age
+          </label>
+          <input 
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+            type="number" 
+            placeholder="Enter your age" 
+            name="age"
+            min="13"
+            required>
+        </div>
+        
+        <button 
+          type="submit"
+          class="w-full gradient-bg text-white py-3 rounded-lg hover:opacity-90 transition font-semibold text-lg mt-6">
+          <i class="fas fa-user-plus mr-2"></i>Create Account
+        </button>
+      </form>
+      
+      <div class="mt-6 text-center">
+        <p class="text-gray-600">
+          Already have an account? 
+          <a href="/login" class="text-purple-600 hover:text-purple-700 font-medium">Login</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
 </html>

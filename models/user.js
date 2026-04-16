@@ -1,6 +1,6 @@
 const mongoose = require ('mongoose');
 
-mongoose.connect ("mongodb://127.0.0.1:27017/");
+mongoose.connect ("mongodb://127.0.0.1:27017/socialhub");
 
 const userSchema = mongoose.Schema({
   username: String,
@@ -8,8 +8,16 @@ const userSchema = mongoose.Schema({
   age: Number,
   email: String,
   password: String,
+  bio: { type: String, default: "" },
+  avatar: { type: String, default: "" },
   posts: [{
-    type: mongoose.Schema.Types.ObjectId,ref: "post"}]
+    type: mongoose.Schema.Types.ObjectId,ref: "post"}],
+  followers: [{
+    type: mongoose.Schema.Types.ObjectId, ref: "user"
+  }],
+  following: [{
+    type: mongoose.Schema.Types.ObjectId, ref: "user"
+  }]
 })
 
 module.exports = mongoose.model('user', userSchema);

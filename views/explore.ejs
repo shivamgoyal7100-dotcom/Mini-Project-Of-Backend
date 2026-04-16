@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore - SocialHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <!-- Navigation Bar -->
+  <nav class="gradient-bg text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center space-x-8">
+          <a href="/" class="text-2xl font-bold">SocialHub</a>
+          <div class="hidden md:flex space-x-6">
+            <a href="/" class="hover:text-gray-200 transition"><i class="fas fa-home mr-2"></i>Home</a>
+            <a href="/explore" class="hover:text-gray-200 transition border-b-2"><i class="fas fa-compass mr-2"></i>Explore</a>
+            <a href="/profile" class="hover:text-gray-200 transition"><i class="fas fa-user mr-2"></i>Profile</a>
+          </div>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="text-sm">@<%= currentUser.username %></span>
+          <a href="/logout" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg transition">Logout</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Discover People</h1>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <% if (users && users.length > 0) { %>
+        <% users.forEach(function(user) { %>
+          <div class="bg-white rounded-2xl shadow-md p-6 card-hover">
+            <div class="flex flex-col items-center text-center">
+              <a href="/user/<%= user._id %>">
+                <div class="w-20 h-20 rounded-full overflow-hidden mb-4 cursor-pointer">
+                  <% if (user.avatar) { %>
+                    <img src="<%= user.avatar %>" alt="<%= user.name %>" class="w-full h-full object-cover">
+                  <% } else { %>
+                    <div class="w-full h-full gradient-bg flex items-center justify-center text-white font-bold text-2xl">
+                      <%= user.name.charAt(0).toUpperCase() %>
+                    </div>
+                  <% } %>
+                </div>
+              </a>
+              <h3 class="text-xl font-semibold text-gray-800 mb-1"><%= user.name %></h3>
+              <p class="text-gray-500 mb-4">@<%= user.username %></p>
+              <div class="flex space-x-4 text-sm text-gray-600 mb-4">
+                <div>
+                  <span class="font-semibold"><%= user.posts ? user.posts.length : 0 %></span>
+                  <span class="text-gray-500"> posts</span>
+                </div>
+                <div>
+                  <span class="font-semibold"><%= user.followers ? user.followers.length : 0 %></span>
+                  <span class="text-gray-500"> followers</span>
+                </div>
+              </div>
+              <% 
+                let isFollowing = false;
+                if(currentUser.following) {
+                  let followingArray = currentUser.following.map(f => f.toString());
+                  isFollowing = followingArray.indexOf(user._id.toString()) !== -1;
+                }
+              %>
+              <a href="/follow/<%= user._id %>" class="w-full <%= isFollowing ? 'bg-gray-500 hover:bg-gray-600' : 'gradient-bg hover:opacity-90' %> text-white px-4 py-2 rounded-lg transition font-medium">
+                <i class="fas fa-<%= isFollowing ? 'user-check' : 'user-plus' %> mr-2"></i>
+                <%= isFollowing ? 'Following' : 'Follow' %>
+              </a>
+            </div>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <div class="col-span-full bg-white rounded-2xl shadow-md p-12 text-center">
+          <i class="fas fa-users text-6xl text-gray-300 mb-4"></i>
+          <p class="text-gray-500 text-lg">No other users found.</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</body>
+</html>
